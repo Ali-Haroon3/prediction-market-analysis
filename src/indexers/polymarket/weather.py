@@ -153,10 +153,7 @@ class PolymarketWeatherIndexer(Indexer):
         for markets, next_offset in client.iter_markets(limit=500):
             if markets:
                 total += len(markets)
-                weather = [
-                    m for m in markets
-                    if _is_weather_market(m.question, m.slug)
-                ]
+                weather = [m for m in markets if _is_weather_market(m.question, m.slug)]
 
                 if weather:
                     weather_count += len(weather)
@@ -166,10 +163,7 @@ class PolymarketWeatherIndexer(Indexer):
                         record = asdict(m)
                         record["_fetched_at"] = fetched_at
                         all_weather_records.append(record)
-                    print(
-                        f"Scanned {total} markets, "
-                        f"found {len(weather)} weather (total weather: {weather_count})"
-                    )
+                    print(f"Scanned {total} markets, found {len(weather)} weather (total weather: {weather_count})")
 
                 while len(all_weather_records) >= chunk_size:
                     chunk = all_weather_records[:chunk_size]
@@ -202,10 +196,7 @@ class PolymarketWeatherIndexer(Indexer):
                 if not points:
                     return []
                 fetched_at = datetime.utcnow()
-                return [
-                    {**asdict(p), "condition_id": token_map[token_id], "_fetched_at": fetched_at}
-                    for p in points
-                ]
+                return [{**asdict(p), "condition_id": token_map[token_id], "_fetched_at": fetched_at} for p in points]
             except Exception:
                 return []
             finally:
@@ -213,10 +204,7 @@ class PolymarketWeatherIndexer(Indexer):
 
         pbar = tqdm(total=len(token_map), desc="Fetching price history")
         with ThreadPoolExecutor(max_workers=self._max_workers) as executor:
-            futures = {
-                executor.submit(fetch_one, tid): tid
-                for tid in token_map
-            }
+            futures = {executor.submit(fetch_one, tid): tid for tid in token_map}
             for future in as_completed(futures):
                 tid = futures[future]
                 try:
@@ -258,10 +246,7 @@ class PolymarketWeatherIndexer(Indexer):
                 if not trades:
                     return []
                 fetched_at = datetime.utcnow()
-                return [
-                    {**asdict(t), "_fetched_at": fetched_at}
-                    for t in trades
-                ]
+                return [{**asdict(t), "_fetched_at": fetched_at} for t in trades]
             except Exception:
                 return []
             finally:
@@ -269,10 +254,7 @@ class PolymarketWeatherIndexer(Indexer):
 
         pbar = tqdm(total=len(token_map), desc="Fetching trades")
         with ThreadPoolExecutor(max_workers=self._max_workers) as executor:
-            futures = {
-                executor.submit(fetch_one, tid): tid
-                for tid in token_map
-            }
+            futures = {executor.submit(fetch_one, tid): tid for tid in token_map}
             for future in as_completed(futures):
                 tid = futures[future]
                 try:

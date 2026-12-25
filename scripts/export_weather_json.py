@@ -54,22 +54,22 @@ def export_markets(output_dir: Path) -> int:
 
     records = []
     for _, row in df.iterrows():
-        records.append({
-            "market_id": row.get("condition_id", row.get("id", "")),
-            "question": row.get("question", ""),
-            "slug": row.get("slug", ""),
-            "outcomes": _parse_json_string(str(row.get("outcomes", "[]"))),
-            "outcome_prices": [
-                float(p) for p in _parse_json_string(str(row.get("outcome_prices", "[]")))
-            ],
-            "token_ids": _parse_json_string(str(row.get("clob_token_ids", "[]"))),
-            "volume": float(row.get("volume", 0) or 0),
-            "liquidity": float(row.get("liquidity", 0) or 0),
-            "active": bool(row.get("active", False)),
-            "closed": bool(row.get("closed", False)),
-            "end_date": _serialize_value(row.get("end_date")),
-            "created_at": _serialize_value(row.get("created_at")),
-        })
+        records.append(
+            {
+                "market_id": row.get("condition_id", row.get("id", "")),
+                "question": row.get("question", ""),
+                "slug": row.get("slug", ""),
+                "outcomes": _parse_json_string(str(row.get("outcomes", "[]"))),
+                "outcome_prices": [float(p) for p in _parse_json_string(str(row.get("outcome_prices", "[]")))],
+                "token_ids": _parse_json_string(str(row.get("clob_token_ids", "[]"))),
+                "volume": float(row.get("volume", 0) or 0),
+                "liquidity": float(row.get("liquidity", 0) or 0),
+                "active": bool(row.get("active", False)),
+                "closed": bool(row.get("closed", False)),
+                "end_date": _serialize_value(row.get("end_date")),
+                "created_at": _serialize_value(row.get("created_at")),
+            }
+        )
 
     path = output_dir / "weather_markets.json"
     path.write_text(json.dumps(records, indent=2, default=str))
@@ -90,17 +90,19 @@ def export_prices(output_dir: Path) -> int:
     records = []
     for _, row in df.iterrows():
         ts = int(row.get("timestamp", 0))
-        records.append({
-            "date": datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d") if ts else None,
-            "timestamp": ts,
-            "open": float(row.get("open", 0)),
-            "high": float(row.get("high", 0)),
-            "low": float(row.get("low", 0)),
-            "close": float(row.get("close", 0)),
-            "volume": float(row.get("volume", 0) or 0),
-            "market_id": row.get("condition_id", ""),
-            "token_id": row.get("token_id", ""),
-        })
+        records.append(
+            {
+                "date": datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d") if ts else None,
+                "timestamp": ts,
+                "open": float(row.get("open", 0)),
+                "high": float(row.get("high", 0)),
+                "low": float(row.get("low", 0)),
+                "close": float(row.get("close", 0)),
+                "volume": float(row.get("volume", 0) or 0),
+                "market_id": row.get("condition_id", ""),
+                "token_id": row.get("token_id", ""),
+            }
+        )
 
     path = output_dir / "weather_prices.json"
     path.write_text(json.dumps(records, indent=2, default=str))
@@ -120,17 +122,19 @@ def export_trades(output_dir: Path) -> int:
 
     records = []
     for _, row in df.iterrows():
-        records.append({
-            "condition_id": row.get("condition_id", ""),
-            "asset": row.get("asset", ""),
-            "side": row.get("side", ""),
-            "size": float(row.get("size", 0) or 0),
-            "price": float(row.get("price", 0) or 0),
-            "timestamp": int(row.get("timestamp", 0) or 0),
-            "outcome": row.get("outcome", ""),
-            "outcome_index": int(row.get("outcome_index", 0) or 0),
-            "transaction_hash": row.get("transaction_hash", ""),
-        })
+        records.append(
+            {
+                "condition_id": row.get("condition_id", ""),
+                "asset": row.get("asset", ""),
+                "side": row.get("side", ""),
+                "size": float(row.get("size", 0) or 0),
+                "price": float(row.get("price", 0) or 0),
+                "timestamp": int(row.get("timestamp", 0) or 0),
+                "outcome": row.get("outcome", ""),
+                "outcome_index": int(row.get("outcome_index", 0) or 0),
+                "transaction_hash": row.get("transaction_hash", ""),
+            }
+        )
 
     path = output_dir / "weather_trades.json"
     path.write_text(json.dumps(records, indent=2, default=str))
