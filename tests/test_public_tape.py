@@ -52,6 +52,21 @@ def test_convert_sorts_and_drops_other_days_and_parlays(tmp_path: Path, name: st
     assert convert(source, target, "trades", date(2026, 3, 8), include_parlays=True) == 4
 
 
+def test_convert_markets_keeps_only_live_ones(tmp_path: Path):
+    row = {"date": "2026-10-20", "report_ticker": "KXA", "status": "active", "block_volume": 0, "high": 46, "low": 40}
+    rows = [
+        {**row, "ticker_name": "KXA-2", "open_interest": "6859.11", "daily_volume": "0.00"},
+        {**row, "ticker_name": "KXA-1", "open_interest": 0, "daily_volume": 12},
+        {**row, "ticker_name": "KXA-3", "open_interest": 0, "daily_volume": 0},
+    ]
+    source = tmp_path / "day.json"
+    source.write_text(json.dumps(rows))
+    assert convert(source, tmp_path / "out.parquet", "markets", date(2026, 10, 20)) == 2
+    df = pd.read_parquet(tmp_path / "out.parquet")
+    assert df["ticker"].tolist() == ["KXA-1", "KXA-2"]
+    assert df["volume"].astype(float).tolist() == [12, 0]
+
+
 def test_run_downloads_each_day_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     files = {
         "reporting/trade_data_2026-03-07.json": b"[]",

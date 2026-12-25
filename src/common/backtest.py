@@ -6,7 +6,7 @@ Fills at the limit price itself are never assumed. That keeps all of the adverse
 
 Usage:
     orders = pd.DataFrame({
-        "ticker": ["KXRAIN-26NOV03-NYC"],
+        "ticker": ["KXHIGHNY-26NOV03-B60.5"],
         "side": ["no"],                                  # "yes" or "no"
         "price": [0.62],                                 # limit price of that side, in dollars
         "t0": [pd.Timestamp("2026-11-03 14:00", tz="UTC")],   # decided

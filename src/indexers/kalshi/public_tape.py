@@ -56,7 +56,7 @@ _KINDS = {
         FROM read_json(?, format = 'array', columns = {
             ticker_name: 'VARCHAR', report_ticker: 'VARCHAR', status: 'VARCHAR', open_interest: 'DECIMAL(18,2)',
             daily_volume: 'DECIMAL(18,2)', block_volume: 'DECIMAL(18,2)', high: 'DOUBLE', low: 'DOUBLE'})
-        WHERE CAST(? AS DATE) IS NOT NULL AND (open_interest > 0 OR daily_volume > 0 OR block_volume > 0) AND {parlays}
+        WHERE (open_interest > 0 OR daily_volume > 0 OR block_volume > 0) AND {parlays}
         ORDER BY ticker
         """,
     ),
@@ -72,10 +72,11 @@ def convert(source: Path, target: Path, kind: str, day: date, include_parlays: b
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".tmp")
     query = _KINDS[kind][1].replace("{parlays}", "TRUE" if include_parlays else "ticker_name NOT LIKE 'KXMVE%'")
+    params = [str(source), day.isoformat()] if kind == "trades" else [str(source)]
     con = duckdb.connect()
     try:
         con.execute(f"SET temp_directory = '{target.parent / '.spill'}'")
-        con.execute(f"COPY ({query}) TO '{partial}' (FORMAT parquet, COMPRESSION zstd)", [str(source), day.isoformat()])
+        con.execute(f"COPY ({query}) TO '{partial}' (FORMAT parquet, COMPRESSION zstd)", params)
         rows = con.execute(f"SELECT count(*) FROM read_parquet('{partial}')").fetchone()[0]
     finally:
         con.close()
