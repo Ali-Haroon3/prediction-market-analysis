@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Union
 
 
 def parse_datetime(val: str) -> datetime:
@@ -17,11 +17,26 @@ def parse_datetime(val: str) -> datetime:
     return datetime.fromisoformat(val)
 
 
+def parse_cents(data: dict, field: str) -> Optional[int]:
+    """Read a price in whole cents from the current API format ("yes_bid_dollars": "0.5600") or the old one ("yes_bid": 56)."""
+    dollars = data.get(f"{field}_dollars")
+    return data.get(field) if dollars in (None, "") else round(float(dollars) * 100)
+
+
+def parse_contracts(data: dict, field: str) -> Union[int, float]:
+    """Read a contract count from the current API format ("volume_fp": "12.50") or the old one ("volume": 12)."""
+    count = data.get(f"{field}_fp")
+    if count in (None, ""):
+        return data.get(field, 0)
+    count = float(count)
+    return int(count) if count.is_integer() else count
+
+
 @dataclass
 class Trade:
     trade_id: str
     ticker: str
-    count: int
+    count: Union[int, float]
     yes_price: int
     no_price: int
     taker_side: str
@@ -32,10 +47,10 @@ class Trade:
         return cls(
             trade_id=data["trade_id"],
             ticker=data["ticker"],
-            count=data["count"],
-            yes_price=data["yes_price"],
-            no_price=data["no_price"],
-            taker_side=data["taker_side"],
+            count=parse_contracts(data, "count"),
+            yes_price=parse_cents(data, "yes_price"),
+            no_price=parse_cents(data, "no_price"),
+            taker_side=data.get("taker_outcome_side") or data["taker_side"],
             created_time=parse_datetime(data["created_time"]),
         )
 
@@ -54,9 +69,9 @@ class Market:
     no_bid: Optional[int]
     no_ask: Optional[int]
     last_price: Optional[int]
-    volume: int
-    volume_24h: int
-    open_interest: int
+    volume: Union[int, float]
+    volume_24h: Union[int, float]
+    open_interest: Union[int, float]
     result: str
     created_time: Optional[datetime]
     open_time: Optional[datetime]
@@ -77,14 +92,14 @@ class Market:
             yes_sub_title=data.get("yes_sub_title", ""),
             no_sub_title=data.get("no_sub_title", ""),
             status=data["status"],
-            yes_bid=data.get("yes_bid"),
-            yes_ask=data.get("yes_ask"),
-            no_bid=data.get("no_bid"),
-            no_ask=data.get("no_ask"),
-            last_price=data.get("last_price"),
-            volume=data.get("volume", 0),
-            volume_24h=data.get("volume_24h", 0),
-            open_interest=data.get("open_interest", 0),
+            yes_bid=parse_cents(data, "yes_bid"),
+            yes_ask=parse_cents(data, "yes_ask"),
+            no_bid=parse_cents(data, "no_bid"),
+            no_ask=parse_cents(data, "no_ask"),
+            last_price=parse_cents(data, "last_price"),
+            volume=parse_contracts(data, "volume"),
+            volume_24h=parse_contracts(data, "volume_24h"),
+            open_interest=parse_contracts(data, "open_interest"),
             result=data.get("result", ""),
             created_time=parse_time(data.get("created_time")),
             open_time=parse_time(data.get("open_time")),

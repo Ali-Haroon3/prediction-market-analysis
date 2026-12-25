@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 def _is_retryable_error(exc: BaseException) -> bool:
     """Check if an exception should trigger a retry."""
-    if isinstance(exc, (httpx.ConnectError, httpx.TimeoutException)):
+    if isinstance(exc, httpx.TransportError):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
         return exc.response.status_code in (429, 500, 502, 503, 504)
@@ -25,7 +25,7 @@ def retry_request():
     """Decorator for HTTP requests with exponential backoff.
 
     Retries on:
-    - Connection errors
+    - Connection errors, including downloads that break off
     - Timeouts
     - HTTP 429 (rate limit)
     - HTTP 5xx (server errors)

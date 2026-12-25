@@ -41,6 +41,31 @@ make index
 
 This opens an interactive menu to select which indexer to run. Data is saved to `data/kalshi/` and `data/polymarket/` directories. Progress is saved automatically, so you can interrupt and resume collection.
 
+#### Kalshi public tape
+
+Kalshi also publishes every trade since June 2021 as daily files. This is the fastest way to a complete and current trade history: no API key, no rate limits, about 1 minute per day of data. Pick "Kalshi Public Tape" in the menu, or choose the dates yourself:
+
+```bash
+uv run scripts/download_tape.py --start 2026-09-01 --end 2026-11-14
+```
+
+Files are stored in `data/kalshi/public_tape/`. See [Data Schemas](docs/SCHEMAS.md#kalshi-public-tape) for the columns and known defects.
+
+### Backtesting
+
+`src/common/backtest.py` tests orders against the public tape. The tape has no quotes, so it only counts fills that price-time priority guarantees: a resting order is filled once a later trade prints *through* its price.
+
+```python
+import pandas as pd
+from src.common.backtest import backtest
+
+orders = pd.DataFrame({
+    "ticker": ["KXHIGHNY-26NOV03-B60.5"], "side": ["no"], "price": [0.62],
+    "t0": ["2026-11-03 14:00Z"], "t1": ["2026-11-03 18:00Z"],
+})
+print(backtest(orders).summary())
+```
+
 ### Running Analyses
 
 ```bash
@@ -73,6 +98,7 @@ This creates a zstd-compressed tar archive (`data.tar.zst`) and removes the `dat
 ├── data/                   # Data directory (extracted from data.tar.zst)
 │   ├── kalshi/
 │   │   ├── markets/
+│   │   ├── public_tape/    # Kalshi's daily files (trades/ and markets/)
 │   │   └── trades/
 │   └── polymarket/
 │       ├── blocks/

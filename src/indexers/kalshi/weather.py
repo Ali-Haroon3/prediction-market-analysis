@@ -19,12 +19,25 @@ TRADES_DIR = WEATHER_DIR / "trades"
 # Weather event ticker prefixes from the category system.
 # More specific prefixes are listed first, with generic catch-alls at the end.
 WEATHER_PREFIXES = [
-    "HIGHNY", "HIGHCHI", "HIGHAUS", "HIGHMIA", "HIGHLAX",
-    "HIGHDEN", "HIGHPHIL", "HIGHHOU", "HMONTH",
-    "RAINNYC", "RAINNYCM",
+    "HIGHNY",
+    "HIGHCHI",
+    "HIGHAUS",
+    "HIGHMIA",
+    "HIGHLAX",
+    "HIGHDEN",
+    "HIGHPHIL",
+    "HIGHHOU",
+    "HMONTH",
+    "RAINNYC",
+    "RAINNYCM",
     "SNOWNYM",
-    "TORNADO", "HURCAT", "ARCTICICE",
-    "WEATHER", "HIGH", "RAIN", "SNOW",
+    "TORNADO",
+    "HURCAT",
+    "ARCTICICE",
+    "WEATHER",
+    "HIGH",
+    "RAIN",
+    "SNOW",
 ]
 
 
@@ -84,10 +97,7 @@ class KalshiWeatherIndexer(Indexer):
                     weather_count += len(weather)
                     storage.append_markets(weather)
                     weather_tickers.extend(m.ticker for m in weather)
-                    print(
-                        f"Scanned {total} markets, "
-                        f"found {len(weather)} weather (total weather: {weather_count})"
-                    )
+                    print(f"Scanned {total} markets, found {len(weather)} weather (total weather: {weather_count})")
 
             if not next_cursor:
                 break
@@ -141,10 +151,7 @@ class KalshiWeatherIndexer(Indexer):
 
         pbar = tqdm(total=len(tickers), desc="Fetching weather trades")
         with ThreadPoolExecutor(max_workers=self._max_workers) as executor:
-            futures = {
-                executor.submit(fetch_ticker_trades, ticker): ticker
-                for ticker in tickers
-            }
+            futures = {executor.submit(fetch_ticker_trades, ticker): ticker for ticker in tickers}
 
             for future in as_completed(futures):
                 ticker = futures[future]
@@ -173,7 +180,4 @@ class KalshiWeatherIndexer(Indexer):
         if all_trades:
             total_saved += save_batch(all_trades)
 
-        print(
-            f"\nTrades complete: {len(tickers)} markets processed, "
-            f"{total_saved} trades saved"
-        )
+        print(f"\nTrades complete: {len(tickers)} markets processed, {total_saved} trades saved")
