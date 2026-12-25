@@ -20,9 +20,9 @@ Each row represents a prediction market contract.
 | `no_bid` | int (nullable) | Best bid price for No contracts (cents, 1-99) |
 | `no_ask` | int (nullable) | Best ask price for No contracts (cents, 1-99) |
 | `last_price` | int (nullable) | Last traded price (cents, 1-99) |
-| `volume` | int | Total contracts traded |
-| `volume_24h` | int | Contracts traded in last 24 hours |
-| `open_interest` | int | Outstanding contracts |
+| `volume` | int or float | Total contracts traded (fractional contracts exist since 2026) |
+| `volume_24h` | int or float | Contracts traded in last 24 hours |
+| `open_interest` | int or float | Outstanding contracts |
 | `result` | string | Market outcome: `yes`, `no`, or empty if unresolved |
 | `created_time` | datetime | When the market was created |
 | `open_time` | datetime (nullable) | When trading opened |
@@ -37,14 +37,44 @@ Each row represents a single trade execution.
 |--------|------|-------------|
 | `trade_id` | string | Unique trade identifier |
 | `ticker` | string | Market ticker this trade belongs to |
-| `count` | int | Number of contracts traded |
+| `count` | int or float | Number of contracts traded (fractional contracts exist since 2026) |
 | `yes_price` | int | Yes contract price (cents, 1-99) |
 | `no_price` | int | No contract price (cents, 1-99), always `100 - yes_price` |
 | `taker_side` | string | Which side the taker bought: `yes` or `no` |
 | `created_time` | datetime | When the trade occurred |
 | `_fetched_at` | datetime | When this record was fetched |
 
-**Note on Kalshi prices:** Prices are in cents. A `yes_price` of 65 means the contract costs $0.65 and pays $1.00 if the outcome is "Yes" (implied probability: 65%). The `no_price` is always `100 - yes_price`.
+**Note on Kalshi prices:** Prices are in cents. A `yes_price` of 65 means the contract costs $0.65 and pays $1.00 if the outcome is "Yes" (implied probability: 65%). The `no_price` is always `100 - yes_price`. Kalshi now quotes some markets in fractions of a cent; these are rounded to whole cents here. The public tape below keeps the exact price.
+
+## Kalshi Public Tape
+
+Kalshi publishes every trade and a daily market summary in a public S3 bucket, one file per US/Eastern trading day, back to 2021-06-28. The "Kalshi Public Tape" indexer stores them in `data/kalshi/public_tape/`. It needs no API key and has no rate limits, but the tape has no trade id, no taker side and no quotes.
+
+`trades/YYYY-MM-DD.parquet`, sorted by ticker and time:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `ticker` | string | Market ticker |
+| `series` | string | Series the market belongs to (e.g., `KXHIGHNY`) |
+| `created_time` | datetime | When the trade occurred (UTC). Truncated to whole seconds until early December 2026 |
+| `yes_price` | decimal | Price of a Yes contract in **dollars**. Floored to whole cents until 2026-09-02, exact afterwards |
+| `contracts` | decimal | Contracts traded, can be fractional |
+
+`markets/YYYY-MM-DD.parquet`, markets with volume or open interest on that day:
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `ticker` | string | Market ticker |
+| `series` | string | Series the market belongs to |
+| `status` | string | Status when the file was written: `active`, `closed`, `finalized`, ... |
+| `open_interest` | decimal | Outstanding contracts |
+| `volume` | decimal | Contracts traded that day |
+| `block_volume` | decimal | Contracts traded off the order book |
+| `high`, `low` | double | Highest and lowest Yes price of the day (cents) |
+
+Multi-leg parlays (`KXMVE*`) are left out unless the indexer is created with `include_parlays=True`.
+
+**Clock changes:** the source repeats one hour on the day the clocks go forward; the indexer drops the copy. On the night they go back, the repeated hour (05:00 UTC) is stamped 06:00 UTC in the source and cannot be told apart, so leave 05:00 to 07:00 UTC of that day out of time-sensitive work.
 
 ## Polymarket Markets
 
